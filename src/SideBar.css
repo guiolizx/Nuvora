@@ -1,0 +1,7 @@
+.sidebar{
+    top: 0;
+    height: calc(100vh - 48px);
+    width: 48px;
+    background-color:white;
+    box-shadow: 4px 5px 8px rgba(0, 0, 0, 0.15);
+}
