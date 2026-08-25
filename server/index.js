@@ -4,6 +4,9 @@ import cors from "cors";
 import dotenv from "dotenv";
 import fs from "fs";
 
+import bcrypt from "bcryptjs"
+import jwt from "jsonwebtoken"
+
 dotenv.config()
 
 const app = express();
@@ -24,7 +27,7 @@ const db = mysql.createPool({
 
 app.get("/usuarios",async(req,res)=>{
     const [usuarios] = await db.query(
-        "SELECT * FROM usuario"
+        "SELECT id_usuario, ds_usuario, id_tipo FROM usuario"
     );
 
     res.json(usuarios);
@@ -39,11 +42,13 @@ app.get("/produtos", async(req,res)=> {
 })
 
 app.post("/usuarios", async (req,res)=> {
-    const {ds_usuario, id_tipo} = req.body;
+    const {ds_usuario, ds_senha, id_tipo} = req.body;
+
+    const senhaHash = await bcrypt.hash(ds_senha,10);
 
     const [result] = await db.query(
-        "INSERT INTO usuario (ds_usuario, id_tipo) VALUES (?, ?)",
-        [ds_usuario,id_tipo]
+        "INSERT INTO usuario (ds_usuario, ds_senha, id_tipo) VALUES (?, ?, ?)",
+        [ds_usuario, senhaHash, id_tipo]
     );
 
     res.status(201).json({
@@ -51,6 +56,53 @@ app.post("/usuarios", async (req,res)=> {
         id_usuario: result.insertId
     })
 })
+
+app.post("/login", async (req,res) => {
+    const {ds_usuario,ds_senha} = req.body;
+
+    const [usuarios] = await db.query(
+        "SELECT * FROM usuario WHERE ds_usuario = ?",
+        [ds_usuario]
+    );
+
+    if(usuarios.length === 0){
+        return res.status(404).json({
+            message: "Usuario ou senha incorretos"
+        });
+    }
+
+    const usuario = usuarios[0];
+
+    const senhaCorreta = await bcrypt.compare(
+        ds_senha,
+        usuario.ds_senha,
+    );
+
+    if(!senhaCorreta) {
+        return res.status(401).json({
+            message: "Usuario ou senha incorretos"
+        });
+    }
+
+    const token = jwt.sign(
+        {
+            id_usuario: usuario.id_usuario,
+            id_tipo: usuario.id_tipo
+        },
+        process.env.JWT_SECRET,
+        {expiresIn: "8h"}
+    );
+
+    res.json({
+        message: "Login realizado!",
+        token,
+        usuario: {
+            id_usuario: usuario.id_usuario,
+            ds_usuario: usuario.ds_usuario,
+            id_tipo: usuario.id_tipo
+        }
+    });
+}) 
 
 app.post("/produtos", async (req,res) => {
     const {ds_produto,nm_qtd_produto,id_categoria,nm_preco_produto,gtin_produto} = req.body;
@@ -104,7 +156,27 @@ app.delete("/produtos/:id",async(req,res) => {
 
 app.patch("/usuarios/:id", async (req,res) => {
     const {id} = req.params;
-    const { ds_usuario,id_tipo } = req.body;
+    const { ds_usuario,ds_senha, id_tipo } = req.body;
+
+    let sql;
+    let params;
+
+    if(ds_senha) {
+        const senhaHash = await bcrypt.hash(ds_senha,10);
+
+        sql = `UPDATE usuario
+                SET ds_usuario = ?,
+                    ds_senha = ?,
+                    id_tipo = ?
+                WHERE id_usuario = ?`;
+
+        params = [
+            ds_usuario,
+            senhaHash,
+            id_tipo,
+            id
+        ]
+    }
 
     const [result] = await db.query(
         `UPDATE usuario
