@@ -25,7 +25,44 @@ const db = mysql.createPool({
     }
 });
 
-app.get("/usuarios",async(req,res)=>{
+function autenticar(req,res,next) {
+    const auth = req.headers.authorization;
+
+    if(!auth) {
+        return res.status(401).json({
+            message: "Nao autenticado!"
+        });
+    }
+
+    const token = auth.split(" ")[1]
+
+    try{
+        req.usuario = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
+
+        next();
+    } catch {
+        return res.status(401).json({
+            message: "Token invalido ou expirado"
+        })
+    }
+}
+
+function permitirTipos(...tipos){
+    return (req,res,next) => {
+        if(!tipos.includes(req.usuario.id_tipo)){
+            return res.status(403).json({
+                message: "Sem permicao"
+            });
+        }
+
+        next();
+    }
+}
+
+app.get("/usuarios",autenticar,permitirTipos(3),async(req,res)=>{
     const [usuarios] = await db.query(
         "SELECT id_usuario, ds_usuario, id_tipo FROM usuario"
     );
@@ -33,7 +70,7 @@ app.get("/usuarios",async(req,res)=>{
     res.json(usuarios);
 })
 
-app.get("/produtos", async(req,res)=> {
+app.get("/produtos",autenticar,permitirTipos(1,2,3), async(req,res)=> {
     const [produtos] = await db.query(
         "SELECT * FROM produto"
     )
@@ -41,7 +78,7 @@ app.get("/produtos", async(req,res)=> {
     res.json(produtos)
 })
 
-app.post("/usuarios", async (req,res)=> {
+app.post("/usuarios",autenticar,permitirTipos(3), async (req,res)=> {
     const {ds_usuario, ds_senha, id_tipo} = req.body;
 
     const senhaHash = await bcrypt.hash(ds_senha,10);
@@ -104,7 +141,7 @@ app.post("/login", async (req,res) => {
     });
 }) 
 
-app.post("/produtos", async (req,res) => {
+app.post("/produtos", autenticar,permitirTipos(2,3), async (req,res) => {
     const {ds_produto,nm_qtd_produto,id_categoria,nm_preco_produto,gtin_produto} = req.body;
     const [result] = await db.query (
         "INSERT INTO produto (ds_produto,nm_qtd_produto,id_categoria,nm_preco_produto,gtin_produto) VALUES (?,?,?,?,?)",
@@ -117,7 +154,7 @@ app.post("/produtos", async (req,res) => {
     })
 })
 
-app.delete("/usuarios/:id", async (req,res) => {
+app.delete("/usuarios/:id",autenticar,permitirTipos(3), async (req,res) => {
     const {id} = req.params;
 
     const [result] = await db.query(
@@ -136,7 +173,7 @@ app.delete("/usuarios/:id", async (req,res) => {
     })
 })
 
-app.delete("/produtos/:id",async(req,res) => {
+app.delete("/produtos/:id",autenticar,permitirTipos(2,3),async(req,res) => {
     const {id} = req.params;
     const [result] = await db.query(
         "DELETE FROM produto WHERE id_produto = ?",
@@ -154,7 +191,7 @@ app.delete("/produtos/:id",async(req,res) => {
     })
 })
 
-app.patch("/usuarios/:id", async (req,res) => {
+app.patch("/usuarios/:id",autenticar,permitirTipos(3), async (req,res) => {
     const {id} = req.params;
     const { ds_usuario,ds_senha, id_tipo } = req.body;
 
@@ -175,20 +212,23 @@ app.patch("/usuarios/:id", async (req,res) => {
             senhaHash,
             id_tipo,
             id
-        ]
-    }
+        ];
+    }else {
+        sql = `
+            UPDATE usuario
+            SET ds_usuario = ?,
+                id_tipo = ?
+            WHERE id_usuario = ?
+        `;
 
-    const [result] = await db.query(
-        `UPDATE usuario
-         SET ds_usuario = ?,
-             id_tipo = ?
-         WHERE id_usuario = ?`,
-        [
+        params = [
             ds_usuario,
             id_tipo,
             id
-        ]
-    )
+        ];
+    }
+
+   const [result] = await db.query(sql,params);
 
     if(result.affectedRows === 0){
         return res.status(404).json({
@@ -201,7 +241,7 @@ app.patch("/usuarios/:id", async (req,res) => {
     })
 })
 
-app.patch("/produtos/:id", async (req,res)=> {
+app.patch("/produtos/:id",autenticar,permitirTipos(2,3), async (req,res)=> {
     const {id} = req.params;
     const {
         ds_produto,

@@ -5,6 +5,18 @@ export async function getUsuarios() {
     return response.json();
 }
 
+export async function getProdutos() {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(`${API_URL}/produtos`,{
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+
+    return response.json();
+}
+
 export async function login (
     ds_usuario: string,
     ds_senha: string
@@ -27,4 +39,41 @@ export async function login (
     }
 
     return data;
+}
+
+export async function criarUsuario(
+    ds_usuario: string,
+    ds_senha: string,
+    id_tipo: number
+) {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(`${API_URL}/usuarios`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+            ds_usuario,
+            ds_senha,
+            id_tipo
+        })
+    });
+    const data = await response.json();
+
+    if(!response.ok){
+        throw new Error(data.message);
+    }
+
+    return data;
+}
+
+export function logout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario_logado_tipo");
+    localStorage.removeItem("usuario_logado_nome");
+    localStorage.removeItem("logado");
+
+    window.location.reload();
 }

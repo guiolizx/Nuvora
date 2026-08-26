@@ -3,10 +3,14 @@ import React, { useState } from 'react'
 import './App.css'
 import TopBar from "./Topbar"
 import SideBar from "./SideBar"
+import Dashboard from './Dashboard'
 import { getUsuarios,login } from './api'
 function App() {
   const [usuario,setUsuario] = useState("");
   const [senha, setSenha] = useState("");
+  const [usuarioLogado, setUsuarioLogado] = useState(
+    () => localStorage.getItem("usuario_logado_nome") ?? ""
+  );
 
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>){
@@ -17,10 +21,17 @@ function App() {
 
       localStorage.setItem("token", data.token);
 
-      console.log("Logado:", data.usuario);
-    } catch(error) {
+      setUsuarioLogado(data.usuario.ds_usuario)
+      localStorage.setItem("usuario_logado_tipo",String(data.usuario.id_tipo));
+      localStorage.setItem("usuario_logado_nome",data.usuario.ds_usuario);
+      localStorage.setItem("logado","1")
+    } catch(error) { 
       alert((error as Error).message);
     }
+  }
+
+  if (usuarioLogado) {
+    return <Dashboard></Dashboard>
   }
 
   return (
@@ -31,9 +42,7 @@ function App() {
 
           <div className='login'>
             <form onSubmit={handleLogin}>
-              <h1  onClick={() => {
-                console.log(getUsuarios());
-              }}>Login</h1>
+              <h1 >Login</h1>
               <div className='campo'>
                 <label htmlFor="usuario">Usuario:</label>
                 <input name="usuario" id="usuario" type='text' value={usuario} onChange={(e)=> setUsuario(e.target.value)}></input>
