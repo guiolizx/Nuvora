@@ -4,7 +4,7 @@ import './App.css'
 import TopBar from "./Topbar"
 import SideBar from "./SideBar"
 import Dashboard from './Dashboard'
-import { getUsuarios,login } from './api'
+import { login } from './api'
 function App() {
   const [usuario,setUsuario] = useState("");
   const [senha, setSenha] = useState("");

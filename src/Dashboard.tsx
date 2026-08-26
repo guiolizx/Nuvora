@@ -2,11 +2,11 @@
 import TopBar from "./Topbar";
 import SideBar from "./SideBar";
 import "./Dashboard.css"
-import { criarUsuario, logout } from "./api";
+import { criarUsuario } from "./api";
 import { useState } from "react";
 
 function Dashboard() {
-    const usuario_nome = localStorage.getItem("usuario_logado_nome");
+
     const usuario_tipo = localStorage.getItem("usuario_logado_tipo");
 
     const [criarUsuarioNome, setCriarUsuarioNome] = useState("");
