@@ -70,6 +70,22 @@ app.get("/usuarios",autenticar,permitirTipos(3),async(req,res)=>{
     res.json(usuarios);
 })
 
+app.get("/usuarios/:id",async(req,res)=> {
+    const {id} = req.params;
+    const [usuarios] = await db.query(
+        "SELECT ds_usuario, id_tipo FROM usuario WHERE id_usuario = ?",
+        [id]
+    )
+
+    if(usuarios.length === 0){
+        return res.status(404).json({
+            message: "Usuario nao encontrado"
+        });
+    }
+
+    return res.json(usuarios[0])
+});
+
 app.get("/produtos",autenticar,permitirTipos(1,2,3), async(req,res)=> {
     const [produtos] = await db.query(
         "SELECT * FROM produto"
@@ -77,6 +93,22 @@ app.get("/produtos",autenticar,permitirTipos(1,2,3), async(req,res)=> {
 
     res.json(produtos)
 })
+
+app.get("/produtos/:id", async(req,res) => {
+    const {id} = req.params;
+    const [produtos] = await db.query(
+        "SELECT * FROM produto WHERE id_produto = ?",
+        [id]
+    )
+
+    if(produtos.length === 0){
+        return res.status(404).json({
+            message: "Produto nao encontrado"
+        });
+    }
+
+    return res.json(produtos[0])
+});
 
 app.post("/usuarios",autenticar,permitirTipos(3), async (req,res)=> {
     const {ds_usuario, ds_senha, id_tipo} = req.body;

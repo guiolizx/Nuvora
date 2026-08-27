@@ -1,10 +1,22 @@
 const API_URL = import.meta.env.VITE_API_URL;
 console.log("API:", API_URL);
 export async function getUsuarios() {
-    const response = await fetch(`${API_URL}/usuarios`);
-    return response.json();
-}
+    const token = localStorage.getItem("token");
 
+    const response = await fetch(`${API_URL}/usuarios`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message);
+    }
+
+    return data;
+}
 export async function getProdutos() {
     const token = localStorage.getItem("token");
 
@@ -41,6 +53,24 @@ export async function login (
     return data;
 }
 
+export async function getUsuarioByID(id: number){
+    const token = localStorage.getItem("token");
+    const response = await fetch(`${API_URL}/usuarios/${id}`, {
+        headers: {
+            Authorization: `Bearer: ${token}`
+        }
+    });
+
+    const data = await response.json();
+
+    if(!response.ok) {
+        
+        throw new Error(data.message);
+    }
+
+    return data;
+}
+
 export async function criarUsuario(
     ds_usuario: string,
     ds_senha: string,
@@ -68,6 +98,54 @@ export async function criarUsuario(
 
     return data;
 }
+
+export async function editarUsuario(
+    id: number,
+    ds_usuario: string,
+    id_tipo: number
+) {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(`${API_URL}/usuarios/${id}`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+            ds_usuario,
+            id_tipo
+        })
+    });
+    const data = await response.json();
+
+    if(!response.ok){
+        throw new Error(data.message);
+        
+    }
+
+    return data;
+}
+
+export async function removeUsuario(id: number){
+    const token = localStorage.getItem("token");
+    const response = await fetch(`${API_URL}/usuarios/${id}`, {
+        method: "DELETE",
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    });
+
+    const data = await response.json();
+
+    if(!response.ok) {
+        
+        throw new Error(data.message);
+    }
+
+    return data;
+}
+
 
 export function logout() {
     localStorage.removeItem("token");
